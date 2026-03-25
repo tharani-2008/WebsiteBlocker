@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% set active = "dashboard" %}
+{% block title %}— Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+  .stat-card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:22px 24px;
+    position:relative; overflow:hidden;
+    transition:border-color 0.2s, transform 0.2s;
+  }
+  .stat-card:hover { border-color:rgba(255,255,255,0.12); transform:translateY(-2px); }
+  .stat-card::after {
+    content:''; position:absolute; top:0;right:0;
+    width:80px; height:80px; border-radius:50%;
+    opacity:0.06; transform:translate(20px,-20px);
+  }
+  .stat-card:nth-child(1)::after { background:var(--danger); }
+  .stat-card:nth-child(2)::after { background:var(--accent); }
+  .stat-card:nth-child(3)::after { background:var(--warning); }
+  .stat-card:nth-child(4)::after { background:var(--success); }
+  .stat-icon { font-size:22px; margin-bottom:12px; }
+  .stat-val {
+    font-family:'Syne',sans-serif; font-size:32px; font-weight:800;
+    margin-bottom:4px; line-height:1;
+  }
+  .stat-label { font-size:12px; color:var(--muted); font-weight:500; }
+  .stat-delta { font-size:11px; margin-top:6px; }
+  .stat-delta.up { color:var(--success); }
+
+  .block-form {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:28px;
+  }
+  .form-row { display:grid; grid-template-columns:1fr 120px 160px auto; gap:12px; align-items:end; }
+
+  .site-table { width:100%; border-collapse:collapse; }
+  .site-table th {
+    text-align:left; font-size:11px; font-weight:600;
+    color:var(--muted); letter-spacing:1px; text-transform:uppercase;
+    padding:0 16px 12px; border-bottom:1px solid var(--border);
+  }
+  .site-table td {
+    padding:14px 16px; border-bottom:1px solid var(--border);
+    font-size:14px;
+  }
+  .site-table tr:last-child td { border-bottom:none; }
+  .site-table tr:hover td { background:rgba(255,255,255,0.02); }
+
+  .timer-bar { height:4px; background:var(--surface2); border-radius:2px; width:100px; overflow:hidden; }
+  .timer-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:2px; transition:width 1s linear; }
+
+  .empty-state {
+    text-align:center; padding:60px 20px;
+    color:var(--muted);
+  }
+  .empty-icon { font-size:48px; margin-bottom:12px; }
+  .empty-text { font-size:15px; margin-bottom:6px; color:var(--text); font-weight:500; }
+  .empty-sub { font-size:13px; }
+
+  .quick-btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .quick-btn {
+    padding:7px 14px; border-radius:8px;
+    background:var(--surface2); border:1px solid var(--border);
+    color:var(--muted); font-size:12px; font-weight:500;
+    cursor:pointer; transition:all 0.2s; font-family:inherit;
+  }
+  .quick-btn:hover { color:var(--text); border-color:var(--accent); }
+
+  .history-item {
+    display:flex; align-items:center; gap:12px;
+    padding:10px 0; border-bottom:1px solid var(--border);
+  }
+  .history-item:last-child { border-bottom:none; }
+  .h-dot { width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0; }
+  .h-site { font-size:13px;font-weight:500; }
+  .h-meta { font-size:12px;color:var(--muted);margin-top:2px; }
+  .h-time { font-size:11px;color:var(--muted);margin-left:auto;white-space:nowrap; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="main">
+  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div class="page-title">Dashboard ⚡</div>
+      <div class="page-sub">Manage your focus blocks and track productivity</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">
+      <div class="pulse-dot" id="statusDot"></div>
+      <span id="statusText">{{ blocked_sites|length }} active block{{ 's' if blocked_sites|length != 1 }}</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="grid-4" style="margin-bottom:24px">
+    <div class="stat-card">
+      <div class="stat-icon">🚫</div>
+      <div class="stat-val" style="color:var(--danger)">{{ blocked_sites|length }}</div>
+      <div class="stat-label">Active Blocks</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🛑</div>
+      <div class="stat-val" style="color:var(--accent)">{{ stats.total_blocked }}</div>
+      <div class="stat-label">Total Blocked</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏱️</div>
+      <div class="stat-val" style="color:var(--warning)">{{ stats.time_saved_minutes }}</div>
+      <div class="stat-label">Minutes Saved</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🎯</div>
+      <div class="stat-val" style="color:var(--success)">{{ (stats.time_saved_minutes / 60)|int }}</div>
+      <div class="stat-label">Hours Focused</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px">
+    <!-- BLOCK FORM -->
+    <div class="block-form">
+      <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:6px">Block a Website</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Add a site to your blocklist</div>
+
+      <div class="input-group">
+        <label class="input-label">Website URL</label>
+        <input type="text" class="input" id="siteInput" placeholder="e.g. youtube.com, twitter.com">
+        <div class="quick-btns">
+          <button class="quick-btn" onclick="quickAdd('youtube.com')">▶ YouTube</button>
+          <button class="quick-btn" onclick="quickAdd('twitter.com')">🐦 Twitter</button>
+          <button class="quick-btn" onclick="quickAdd('instagram.com')">📸 Instagram</button>
+          <button class="quick-btn" onclick="quickAdd('reddit.com')">🤖 Reddit</button>
+          <button class="quick-btn" onclick="quickAdd('netflix.com')">🎬 Netflix</button>
+          <button class="quick-btn" onclick="quickAdd('tiktok.com')">🎵 TikTok</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="input-group" style="margin-bottom:0">
+          <label class="input-label">Duration</label>
+          <input type="number" class="input" id="minutesInput" placeholder="30" min="1" max="1440" value="30">
+        </div>
+        <div class="input-group" style="margin-bottom:0">
+          <label class="input-label">Category</label>
+          <select class="input" id="categorySelect">
+            <option value="Social Media">📱 Social Media</option>
+            <option value="Entertainment">🎬 Entertainment</option>
+            <option value="News">📰 News</option>
+            <option value="Gaming">🎮 Gaming</option>
+            <option value="Shopping">🛍️ Shopping</option>
+            <option value="Custom">✏️ Custom</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-primary" onclick="blockSite()" style="flex:1;justify-content:center">
+          🚫 Block Site
+        </button>
+        <button class="btn btn-ghost" onclick="document.getElementById('minutesInput').value=60">1hr</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('minutesInput').value=120">2hr</button>
+        <button class="btn btn-ghost" onclick="document.getElementById('minutesInput').value=480">8hr</button>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="card">
+      <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:20px">Recent Activity</div>
+      {% if history %}
+        {% for h in history %}
+        <div class="history-item">
+          <div class="h-dot"></div>
+          <div>
+            <div class="h-site">{{ h.site }}</div>
+            <div class="h-meta">{{ h.category }} · {{ h.minutes }}min</div>
+          </div>
+          <div class="h-time">{{ h.time }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:30px;color:var(--muted);font-size:14px">
+          No recent activity
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- BLOCKED SITES TABLE -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700">Active Blocks</div>
+        <div style="font-size:13px;color:var(--muted)">{{ blocked_sites|length }} site(s) currently blocked</div>
+      </div>
+      <button class="btn btn-ghost" onclick="refreshList()">↻ Refresh</button>
+    </div>
+
+    <div id="blockedList">
+      {% if blocked_sites %}
+      <table class="site-table">
+        <thead>
+          <tr>
+            <th>Website</th>
+            <th>Category</th>
+            <th>Expires</th>
+            <th>Time Left</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for site, info in blocked_sites.items() %}
+          <tr id="row-{{ loop.index }}">
+            <td>
+              <div style="display:flex;align-items:center;gap:10px">
+                <div class="pulse-dot"></div>
+                <div>
+                  <div style="font-weight:600">{{ site }}</div>
+                  <div style="font-size:12px;color:var(--muted)">Blocked</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-cat">{{ info.category }}</span></td>
+            <td style="color:var(--muted);font-size:13px">{{ info.until.strftime('%H:%M:%S') }}</td>
+            <td>
+              <div class="timer-bar">
+                <div class="timer-fill" style="width:70%"></div>
+              </div>
+            </td>
+            <td>
+              <button class="btn btn-danger" style="padding:7px 14px;font-size:12px" onclick="unblockSite('{{ site }}', this)">
+                Unblock
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">✅</div>
+        <div class="empty-text">All clear!</div>
+        <div class="empty-sub">No sites are currently blocked. Add one above.</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function quickAdd(site) {
+    document.getElementById('siteInput').value = site;
+  }
+
+  async function blockSite() {
+    const site = document.getElementById('siteInput').value.trim();
+    const minutes = parseInt(document.getElementById('minutesInput').value) || 30;
+    const category = document.getElementById('categorySelect').value;
+    if (!site) { showToast('Please enter a website URL', 'error'); return; }
+    const res = await fetch('/api/block', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({site, minutes, category})
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (data.needs_admin) {
+        showToast(`Tracked in app — but run as Admin/sudo for real blocking!`, 'error');
+      } else {
+        showToast(`${site} is NOW BLOCKED in your browser 🚫`, 'success');
+      }
+      document.getElementById('siteInput').value = '';
+      setTimeout(()=>location.reload(), 1200);
+    } else {
+      showToast(data.error || 'Failed to block', 'error');
+    }
+  }
+
+  async function unblockSite(site, btn) {
+    btn.disabled = true; btn.textContent = '...';
+    const res = await fetch('/api/unblock', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({site})
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`${site} unblocked ✅`, 'success');
+      setTimeout(()=>location.reload(), 500);
+    }
+  }
+
+  function refreshList() { location.reload(); }
+</script>
+{% endblock %}

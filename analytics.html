@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% set active = "analytics" %}
+{% block title %}— Analytics{% endblock %}
+
+{% block extra_head %}
+<style>
+  .metric-big {
+    font-family:'Syne',sans-serif; font-size:48px;
+    font-weight:800; line-height:1;
+  }
+  .ring-chart {
+    width:120px;height:120px;border-radius:50%;
+    background:conic-gradient(var(--accent) 0% 65%, var(--surface2) 65% 100%);
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .ring-inner {
+    width:80px;height:80px;border-radius:50%;
+    background:var(--surface);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Syne',sans-serif;font-weight:800;font-size:18px;
+  }
+  .bar-chart { display:flex; flex-direction:column; gap:10px; }
+  .bar-row { display:flex; align-items:center; gap:12px; }
+  .bar-label { width:100px; font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar-track { flex:1; height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width 0.8s ease; }
+  .bar-val { font-size:12px; color:var(--muted); width:30px; text-align:right; }
+
+  .history-table { width:100%; border-collapse:collapse; }
+  .history-table th {
+    text-align:left; font-size:11px; font-weight:600;
+    color:var(--muted); letter-spacing:1px; text-transform:uppercase;
+    padding:0 14px 12px; border-bottom:1px solid var(--border);
+  }
+  .history-table td {
+    padding:12px 14px; border-bottom:1px solid var(--border);
+    font-size:13px;
+  }
+  .history-table tr:last-child td { border-bottom:none; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="main">
+  <div class="page-header">
+    <div class="page-title">Analytics 📊</div>
+    <div class="page-sub">Your focus performance and blocking history</div>
+  </div>
+
+  <!-- TOP METRICS -->
+  <div class="grid-3" style="margin-bottom:24px">
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">Total Sites Blocked</div>
+      <div class="metric-big" style="color:var(--accent)">{{ stats.total_blocked }}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:8px">All-time blocks</div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">Focus Time Saved</div>
+      <div class="metric-big" style="color:var(--success)">{{ stats.time_saved_minutes }}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:8px">minutes protected</div>
+    </div>
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px">Currently Active</div>
+      <div class="metric-big" style="color:var(--warning)">{{ blocked_count }}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:8px">sites blocked now</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:24px">
+    <!-- CATEGORY BREAKDOWN -->
+    <div class="card">
+      <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:20px">Blocks by Category</div>
+      {% set categories = {} %}
+      {% for h in history %}
+        {% if h.category in categories %}
+          {% set _ = categories.update({h.category: categories[h.category] + 1}) %}
+        {% else %}
+          {% set _ = categories.update({h.category: 1}) %}
+        {% endif %}
+      {% endfor %}
+
+      {% if categories %}
+      <div class="bar-chart">
+        {% for cat, count in categories.items() %}
+        <div class="bar-row">
+          <div class="bar-label">{{ cat }}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:{{ (count / history|length * 100)|int }}%"></div>
+          </div>
+          <div class="bar-val">{{ count }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:40px;color:var(--muted);font-size:14px">
+        Block some sites to see analytics
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- FOCUS SCORE -->
+    <div class="card">
+      <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:20px">Focus Score</div>
+      <div style="display:flex;align-items:center;gap:24px">
+        <div class="ring-chart" style="background:conic-gradient(var(--success) 0% {{ [stats.total_blocked * 5, 100]|min }}%, var(--surface2) {{ [stats.total_blocked * 5, 100]|min }}% 100%)">
+          <div class="ring-inner">{{ [stats.total_blocked * 5, 100]|min }}%</div>
+        </div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:6px">
+            {% if stats.total_blocked == 0 %}Getting Started
+            {% elif stats.total_blocked < 5 %}Focus Rookie
+            {% elif stats.total_blocked < 15 %}Focus Pro
+            {% else %}Focus Master
+            {% endif %}
+          </div>
+          <div style="font-size:13px;color:var(--muted)">
+            {{ stats.total_blocked }} total blocks · {{ (stats.time_saved_minutes/60)|int }}h saved
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <span style="padding:4px 10px;border-radius:20px;background:rgba(61,255,192,0.1);color:var(--success);font-size:11px;font-weight:600">🏆 Active</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+        <div style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">Milestones</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+            <span>{{ '✅' if stats.total_blocked >= 1 else '⬜' }}</span>
+            <span style="color:{{ 'var(--text)' if stats.total_blocked >= 1 else 'var(--muted)' }}">First block</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+            <span>{{ '✅' if stats.total_blocked >= 5 else '⬜' }}</span>
+            <span style="color:{{ 'var(--text)' if stats.total_blocked >= 5 else 'var(--muted)' }}">Block 5 sites</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+            <span>{{ '✅' if stats.time_saved_minutes >= 60 else '⬜' }}</span>
+            <span style="color:{{ 'var(--text)' if stats.time_saved_minutes >= 60 else 'var(--muted)' }}">Save 1 hour of focus time</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;font-size:13px">
+            <span>{{ '✅' if stats.total_blocked >= 10 else '⬜' }}</span>
+            <span style="color:{{ 'var(--text)' if stats.total_blocked >= 10 else 'var(--muted)' }}">Block 10 sites total</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL HISTORY -->
+  <div class="card">
+    <div style="font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:20px">Block History</div>
+    {% if history %}
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Website</th>
+          <th>Category</th>
+          <th>Duration</th>
+          <th>Blocked At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in history|reverse %}
+        <tr>
+          <td style="color:var(--muted)">{{ loop.index }}</td>
+          <td style="font-weight:600">{{ h.site }}</td>
+          <td><span class="badge badge-cat">{{ h.category }}</span></td>
+          <td style="color:var(--muted)">{{ h.minutes }} min</td>
+          <td style="color:var(--muted)">{{ h.time }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:60px;color:var(--muted)">
+      <div style="font-size:40px;margin-bottom:12px">📭</div>
+      <div style="font-size:15px;color:var(--text);font-weight:500">No history yet</div>
+      <div style="font-size:13px">Start blocking sites from the dashboard</div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

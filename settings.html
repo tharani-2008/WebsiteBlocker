@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% set active = "settings" %}
+{% block title %}— Settings{% endblock %}
+
+{% block extra_head %}
+<style>
+  .settings-section {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:28px; margin-bottom:20px;
+  }
+  .section-title {
+    font-family:'Syne',sans-serif; font-size:16px; font-weight:700;
+    margin-bottom:4px;
+  }
+  .section-sub { font-size:13px; color:var(--muted); margin-bottom:22px; }
+  .settings-row {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 0; border-bottom:1px solid var(--border);
+  }
+  .settings-row:last-child { border-bottom:none; padding-bottom:0; }
+  .settings-row:first-of-type { padding-top:0; }
+  .row-label { font-size:14px; font-weight:500; }
+  .row-sub { font-size:12px; color:var(--muted); margin-top:2px; }
+
+  /* Toggle */
+  .toggle {
+    width:44px; height:24px; background:var(--surface2);
+    border-radius:12px; cursor:pointer; position:relative;
+    border:1px solid var(--border); transition:background 0.2s;
+    flex-shrink:0;
+  }
+  .toggle.on { background:var(--accent); border-color:var(--accent); }
+  .toggle::after {
+    content:''; position:absolute; top:3px; left:3px;
+    width:16px; height:16px; border-radius:50%;
+    background:#fff; transition:transform 0.2s;
+    box-shadow:0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle.on::after { transform:translateX(20px); }
+
+  .avatar-ring {
+    width:72px; height:72px; border-radius:50%;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:flex; align-items:center; justify-content:center;
+    font-size:28px; font-weight:700; color:#fff;
+    margin-right:20px; flex-shrink:0;
+    box-shadow:0 4px 20px rgba(124,92,255,0.3);
+  }
+  .danger-zone {
+    border-color:rgba(255,79,106,0.2) !important;
+    background:rgba(255,79,106,0.03) !important;
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="main">
+  <div class="page-header">
+    <div class="page-title">Settings ⚙️</div>
+    <div class="page-sub">Manage your account and app preferences</div>
+  </div>
+
+  <div style="max-width:660px">
+
+    <!-- PROFILE -->
+    <div class="settings-section">
+      <div class="section-title">Profile</div>
+      <div class="section-sub">Your account information</div>
+      <div style="display:flex;align-items:center;margin-bottom:24px">
+        <div class="avatar-ring">{{ user[0] }}</div>
+        <div>
+          <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800">{{ user }}</div>
+          <div style="font-size:13px;color:var(--muted);margin-top:4px">{{ email }}</div>
+          <span style="display:inline-block;margin-top:8px;padding:3px 10px;border-radius:20px;background:rgba(61,255,192,0.1);color:var(--success);font-size:11px;font-weight:600">● Active</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label class="input-label">Display Name</label>
+        <input type="text" class="input" value="{{ user }}" placeholder="Your name">
+      </div>
+      <div class="input-group" style="margin-bottom:0">
+        <label class="input-label">Email Address</label>
+        <input type="email" class="input" value="{{ email }}" placeholder="email@gmail.com">
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div class="settings-section">
+      <div class="section-title">Notifications</div>
+      <div class="section-sub">Control how you receive focus alerts</div>
+
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Block started alerts</div>
+          <div class="row-sub">Notify when a site gets blocked</div>
+        </div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Block expired alerts</div>
+          <div class="row-sub">Notify when a block expires</div>
+        </div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Weekly focus report</div>
+          <div class="row-sub">Summary of your focus performance</div>
+        </div>
+        <div class="toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <!-- PREFERENCES -->
+    <div class="settings-section">
+      <div class="section-title">App Preferences</div>
+      <div class="section-sub">Customize your FocusFlow experience</div>
+
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Default block duration</div>
+          <div class="row-sub">Pre-fill duration when blocking</div>
+        </div>
+        <select class="input" style="width:130px">
+          <option>15 minutes</option>
+          <option selected>30 minutes</option>
+          <option>1 hour</option>
+          <option>2 hours</option>
+          <option>8 hours</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Auto-remove expired blocks</div>
+          <div class="row-sub">Automatically clean up expired entries</div>
+        </div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Show focus timer on dashboard</div>
+          <div class="row-sub">Display countdown for active blocks</div>
+        </div>
+        <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+
+    <!-- SAVE -->
+    <div style="display:flex;gap:12px;margin-bottom:24px">
+      <button class="btn btn-primary" onclick="showToast('Settings saved!','success')">💾 Save Changes</button>
+      <button class="btn btn-ghost" onclick="showToast('Changes discarded','error')">Cancel</button>
+    </div>
+
+    <!-- DANGER ZONE -->
+    <div class="settings-section danger-zone">
+      <div class="section-title" style="color:var(--danger)">Danger Zone</div>
+      <div class="section-sub">Irreversible actions — proceed with caution</div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Clear all block history</div>
+          <div class="row-sub">Removes all historical data permanently</div>
+        </div>
+        <button class="btn btn-danger" onclick="showToast('History cleared','error')">Clear History</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Unblock all sites now</div>
+          <div class="row-sub">Immediately removes all active blocks</div>
+        </div>
+        <button class="btn btn-danger" onclick="showToast('All blocks removed','error')">Unblock All</button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="row-label">Sign out</div>
+          <div class="row-sub">Log out of your FocusFlow account</div>
+        </div>
+        <a href="/logout"><button class="btn btn-danger">Sign Out</button></a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

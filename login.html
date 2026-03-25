@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FocusFlow — Sign In</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0a0a0f; --surface:#111118; --surface2:#1a1a24;
+      --border:rgba(255,255,255,0.07); --accent:#7c5cff; --accent2:#ff5c8a;
+      --accent3:#5cf0c8; --text:#f0eeff; --muted:#8884aa;
+      --danger:#ff4f6a; --success:#3dffc0;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body {
+      font-family:'DM Sans',sans-serif;
+      background:var(--bg); color:var(--text);
+      min-height:100vh; display:flex;
+      overflow:hidden;
+    }
+    /* Left panel */
+    .left {
+      flex:1; display:flex; align-items:center; justify-content:center;
+      position:relative; padding:60px;
+    }
+    .bg-mesh {
+      position:absolute; inset:0; overflow:hidden;
+    }
+    .orb {
+      position:absolute; border-radius:50%;
+      filter:blur(80px); opacity:0.4;
+      animation:float 8s infinite ease-in-out;
+    }
+    .orb1 { width:400px;height:400px; background:var(--accent); top:-100px;left:-100px; animation-delay:0s; }
+    .orb2 { width:300px;height:300px; background:var(--accent2); bottom:-50px;right:-50px; animation-delay:-3s; }
+    .orb3 { width:200px;height:200px; background:var(--accent3); top:50%;left:50%; animation-delay:-6s; }
+    @keyframes float {
+      0%,100%{transform:translate(0,0) scale(1);}
+      33%{transform:translate(30px,-20px) scale(1.05);}
+      66%{transform:translate(-20px,30px) scale(0.95);}
+    }
+    .left-content {
+      position:relative; z-index:1; max-width:420px;
+    }
+    .brand {
+      display:flex; align-items:center; gap:14px; margin-bottom:48px;
+    }
+    .brand-icon {
+      width:52px;height:52px; border-radius:15px;
+      background:rgba(255,255,255,0.15);
+      backdrop-filter:blur(10px);
+      border:1px solid rgba(255,255,255,0.2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:24px;
+    }
+    .brand-name {
+      font-family:'Syne',sans-serif; font-weight:800; font-size:26px;
+    }
+    .hero-title {
+      font-family:'Syne',sans-serif; font-weight:800;
+      font-size:44px; line-height:1.1; margin-bottom:20px;
+    }
+    .hero-title span { color:rgba(255,255,255,0.35); }
+    .hero-sub { color:rgba(255,255,255,0.6); font-size:16px; line-height:1.6; margin-bottom:48px; }
+    .feature-pills { display:flex; flex-wrap:wrap; gap:10px; }
+    .pill {
+      padding:8px 16px; border-radius:20px;
+      background:rgba(255,255,255,0.07);
+      border:1px solid rgba(255,255,255,0.1);
+      font-size:13px; font-weight:500;
+      display:flex; align-items:center; gap:6px;
+    }
+
+    /* Right panel */
+    .right {
+      width:480px; display:flex; align-items:center; justify-content:center;
+      background:var(--surface);
+      border-left:1px solid var(--border);
+      padding:60px 48px;
+      position:relative;
+    }
+    .form-box { width:100%; }
+    .form-header { margin-bottom:36px; }
+    .form-title {
+      font-family:'Syne',sans-serif;
+      font-size:28px; font-weight:800; margin-bottom:6px;
+    }
+    .form-sub { color:var(--muted); font-size:14px; }
+
+    /* Steps */
+    .step { display:none; }
+    .step.active { display:block; animation:stepIn 0.35s ease; }
+    @keyframes stepIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+    .input-wrap { position:relative; margin-bottom:16px; }
+    .input-icon {
+      position:absolute; left:14px; top:50%; transform:translateY(-50%);
+      font-size:16px; pointer-events:none;
+    }
+    .input {
+      width:100%; padding:13px 14px 13px 42px;
+      background:var(--surface2); border:1.5px solid var(--border);
+      border-radius:12px; color:var(--text); font-size:15px;
+      font-family:inherit; outline:none; transition:all 0.2s;
+    }
+    .input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,92,255,0.1); }
+    .input.error-input { border-color:var(--danger); box-shadow:0 0 0 3px rgba(255,79,106,0.1); }
+
+    .btn-full {
+      width:100%; padding:14px;
+      background:linear-gradient(135deg,var(--accent),#9b7dff);
+      color:#fff; border:none; border-radius:12px;
+      font-size:15px; font-weight:600; font-family:inherit;
+      cursor:pointer; transition:all 0.2s;
+      box-shadow:0 4px 20px rgba(124,92,255,0.3);
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      margin-top:8px;
+    }
+    .btn-full:hover { transform:translateY(-1px); box-shadow:0 6px 30px rgba(124,92,255,0.45); }
+    .btn-full:active { transform:translateY(0); }
+    .btn-full:disabled { opacity:0.6; cursor:not-allowed; transform:none; }
+
+    .divider {
+      display:flex; align-items:center; gap:12px;
+      margin:20px 0; color:var(--muted); font-size:13px;
+    }
+    .divider::before,.divider::after {
+      content:''; flex:1; height:1px; background:var(--border);
+    }
+
+    .google-btn {
+      width:100%; padding:13px;
+      background:var(--surface2); border:1.5px solid var(--border);
+      border-radius:12px; color:var(--text); font-size:14px;
+      font-weight:500; font-family:inherit; cursor:pointer;
+      transition:all 0.2s; display:flex; align-items:center;
+      justify-content:center; gap:10px;
+    }
+    .google-btn:hover { border-color:rgba(255,255,255,0.15); background:#1e1e2e; }
+
+    .back-btn {
+      display:flex; align-items:center; gap:6px;
+      color:var(--muted); font-size:13px; cursor:pointer;
+      background:none; border:none; font-family:inherit;
+      margin-bottom:20px; transition:color 0.2s; padding:0;
+    }
+    .back-btn:hover { color:var(--text); }
+
+    .error-msg {
+      background:rgba(255,79,106,0.08); border:1px solid rgba(255,79,106,0.2);
+      color:var(--danger); padding:10px 14px; border-radius:10px;
+      font-size:13px; margin-bottom:16px; display:none;
+      align-items:center; gap:8px;
+    }
+    .error-msg.show { display:flex; }
+
+    .email-display {
+      display:flex; align-items:center; gap:10px;
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:10px; padding:10px 14px; margin-bottom:16px;
+      font-size:14px;
+    }
+    .spinner { display:inline-block; }
+    .spinner::after {
+      content:''; display:block; width:16px;height:16px;
+      border:2px solid rgba(255,255,255,0.2);
+      border-top-color:#fff; border-radius:50%;
+      animation:spin 0.7s linear infinite;
+    }
+    @keyframes spin { to{transform:rotate(360deg)} }
+
+    .hint { font-size:12px; color:var(--muted); margin-top:12px; text-align:center; }
+    .hint a { color:var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <!-- LEFT -->
+  <div class="left">
+    <div class="bg-mesh">
+      <div class="orb orb1"></div>
+      <div class="orb orb2"></div>
+      <div class="orb orb3"></div>
+    </div>
+    <div class="left-content">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <span class="brand-name">FocusFlow</span>
+      </div>
+      <div class="hero-title">
+        Block distractions.<br>
+        <span>Own your</span> focus.
+      </div>
+      <p class="hero-sub">
+        Take control of your digital environment. Block time-wasting websites, track your progress, and build deep focus habits that stick.
+      </p>
+      <div class="feature-pills">
+        <div class="pill">⏱️ Timer-based blocking</div>
+        <div class="pill">📊 Focus analytics</div>
+        <div class="pill">🎯 Category filters</div>
+        <div class="pill">🔒 Tamper-proof</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="form-box">
+
+      <!-- STEP 1: EMAIL -->
+      <div class="step active" id="step1">
+        <div class="form-header">
+          <div class="form-title">Welcome back</div>
+          <div class="form-sub">Sign in to your FocusFlow account</div>
+        </div>
+        <button class="google-btn" onclick="window.location.href='/auth/google'">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+          Continue with Google
+        </button>
+        <div class="divider">or use email</div>
+        <div class="error-msg" id="emailError">⚠ Please enter a valid email address</div>
+        <div class="input-wrap">
+          <span class="input-icon">✉️</span>
+          <input type="email" class="input" id="emailInput" placeholder="your@gmail.com" onkeydown="if(event.key==='Enter')nextStep()">
+        </div>
+        <button class="btn-full" onclick="nextStep()">
+          Continue <span>→</span>
+        </button>
+        <p class="hint">Demo: use <a>admin@gmail.com</a></p>
+      </div>
+
+      <!-- STEP 2: PASSWORD -->
+      <div class="step" id="step2">
+        <button class="back-btn" onclick="goBack()">← Back</button>
+        <div class="form-header">
+          <div class="form-title">Enter password</div>
+          <div class="form-sub">Sign in to continue to FocusFlow</div>
+        </div>
+        <div class="email-display">
+          <span>✉️</span>
+          <span id="emailDisplay"></span>
+        </div>
+        <div class="error-msg" id="passError">✗ Incorrect password. Please try again.</div>
+        <div class="input-wrap">
+          <span class="input-icon">🔑</span>
+          <input type="password" class="input" id="passInput" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <button class="btn-full" id="loginBtn" onclick="doLogin()">
+          Sign in
+        </button>
+        <p class="hint">Demo password: <a>1234</a></p>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="position:fixed;top:20px;right:20px;z-index:9999" id="toastC"></div>
+  <script>
+    function showToast(msg, type='success') {
+      const c = document.getElementById('toastC');
+      const t = document.createElement('div');
+      t.style.cssText = `padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;
+        margin-bottom:8px;display:flex;align-items:center;gap:8px;min-width:200px;font-family:'DM Sans',sans-serif;
+        ${type==='success'?'background:#0d2e25;color:#3dffc0;border:1px solid rgba(61,255,192,0.2)':'background:#2e0d14;color:#ff4f6a;border:1px solid rgba(255,79,106,0.2)'}`;
+      t.innerHTML = (type==='success'?'✓ ':'✗ ')+msg;
+      c.appendChild(t);
+      setTimeout(()=>t.remove(),3000);
+    }
+    function nextStep() {
+      const email = document.getElementById('emailInput').value.trim();
+      if (!email || !email.includes('@')) {
+        document.getElementById('emailError').classList.add('show');
+        document.getElementById('emailInput').classList.add('error-input');
+        return;
+      }
+      document.getElementById('emailError').classList.remove('show');
+      document.getElementById('emailInput').classList.remove('error-input');
+      document.getElementById('emailDisplay').textContent = email;
+      document.getElementById('step1').classList.remove('active');
+      document.getElementById('step2').classList.add('active');
+      setTimeout(() => document.getElementById('passInput').focus(), 50);
+    }
+    function goBack() {
+      document.getElementById('step2').classList.remove('active');
+      document.getElementById('step1').classList.add('active');
+      document.getElementById('passError').classList.remove('show');
+    }
+    async function doLogin() {
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passInput').value;
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<div class="spinner"></div>';
+      try {
+        const res = await fetch('/', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({email,password})
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Welcome back! Redirecting...', 'success');
+          setTimeout(()=>window.location='/dashboard',800);
+        } else {
+          btn.disabled = false;
+          btn.innerHTML = 'Sign in';
+          document.getElementById('passError').classList.add('show');
+          document.getElementById('passInput').classList.add('error-input');
+        }
+      } catch(e) {
+        btn.disabled=false; btn.innerHTML='Sign in';
+      }
+    }
+  </script>
+</body>
+</html>
